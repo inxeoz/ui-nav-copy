@@ -42,6 +42,14 @@
     return null;
   }
 
+  function getSelectedUniqueId(el) {
+    if (!el) return null;
+    var tid = getTestId(el);
+    if (tid && tid.value) return tid.value;
+    if (el.id) return el.id;
+    return null;
+  }
+
   function getContext(el) {
     if (getTestId(el)) return '';
     if (el.id) return '(#' + el.id + ')';
@@ -218,7 +226,7 @@
     '#quitBtn{background:none;border:none;color:#FFD700;font-size:20px;cursor:pointer;padding:0 4px;line-height:1;opacity:.7;flex-shrink:0}',
     '#quitBtn:hover{opacity:1}',
     '#path-display{padding:12px 14px;font-family:SF Mono,Cascadia Code,Fira Code,Menlo,Consolas,monospace;font-size:12px;color:#1e293b;background:#f8fafc;border-bottom:1px solid #e2e8f0;word-break:break-all;line-height:1.5;min-height:40px;max-height:120px;overflow-y:auto;white-space:pre-wrap}',
-    '#dialog-actions{padding:10px 14px;display:flex;justify-content:flex-end;gap:8px}',
+    '#dialog-actions{padding:10px 14px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;align-items:center}#copyIdBtn{padding:7px 12px;border:1px solid #1E3A5F;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;background:#fff;color:#1E3A5F;transition:background .15s;white-space:nowrap}#copyIdBtn:hover{background:#f1f5f9}#copyIdBtn:disabled{opacity:.4;cursor:not-allowed}#copyIdBtn.copied{background:#22c55e;color:#fff;border-color:#22c55e}',
     '.primary{padding:7px 18px;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;background:#1E3A5F;color:#FFD700;transition:background .15s}',
     '.primary:hover{background:#2a5070}',
     '.primary:active{background:#16304a}',
@@ -238,7 +246,7 @@
     '<div id="dialog">',
     '<div id="dialog-header"><span>Element picker</span><button id="quitBtn" title="Quit">&times;</button></div>',
     '<div id="path-display">Hover over an element...</div>',
-    '<div id="dialog-actions"><button id="copyBtn" class="primary">Copy path</button></div>',
+    '<div id="dialog-actions"><button id="copyIdBtn" title="Copy only the selected element id" disabled>Copy Selected id</button><button id="copyBtn" class="primary">Copy path</button></div>',
     '</div>'
   ].join('\n');
 
@@ -251,6 +259,7 @@
   var dialogHeader = shadow.querySelector('#dialog-header');
   var pathDisplay = shadow.querySelector('#path-display');
   var copyBtn = shadow.querySelector('#copyBtn');
+  var copyIdBtn = shadow.querySelector('#copyIdBtn');
   var quitBtn = shadow.querySelector('#quitBtn');
 
   // Highlight overlay
@@ -310,17 +319,26 @@
     ttEl.style.display = 'block';
 
     // Path display (always XPath for preview)
-    currentPath = location.href + ' | ' + formatPreview(el);
+    var _z = (function(){ try{ var v=window.getComputedStyle(el).zIndex; return v && v!=='auto' ? v : null; }catch(e){ return null; }})();
+    var _showZ = (function(){ try{ var r=localStorage.getItem('ctp-lite-computed-props'); if(r){ var a=JSON.parse(r); if(Array.isArray(a)) return a.indexOf('z-index')!==-1; } }catch(e){} return true; })();
+    currentPath = location.href + ' | ' + formatPreview(el) + (_z && _showZ ? ' [z-index="' + _z + '"]' : '');
     pathDisplay.textContent = currentPath;
     if (!dragging) {
-      var w = Math.min(420, Math.max(190, Math.ceil(currentPath.length * 7.5) + 56));
+      var w = Math.min(420, Math.max(280, Math.ceil(currentPath.length * 7.5) + 160));
       dialog.style.width = w + 'px';
+    }
+    if (copyIdBtn) {
+      var uid = getSelectedUniqueId(el);
+      copyIdBtn.disabled = !uid;
+      copyIdBtn.title = uid ? 'Copy id: ' + uid : 'No unique id on this element (needs data-testid / id)';
     }
   }
 
   function doCopy() {
     if (!currentPath) return;
-    var copyText = location.href + ' | ' + formatPath(currentEl);
+    var _zc = (function(){ try{ var v=window.getComputedStyle(currentEl).zIndex; return v && v!=='auto' ? v : null; }catch(e){ return null; }})();
+    var _showZc = (function(){ try{ var r=localStorage.getItem('ctp-lite-computed-props'); if(r){ var a=JSON.parse(r); if(Array.isArray(a)) return a.indexOf('z-index')!==-1; } }catch(e){} return true; })();
+    var copyText = location.href + ' | ' + formatPath(currentEl) + (_zc && _showZc ? ' [z-index="' + _zc + '"]' : '');
     var pct = calcTestidPercent(currentEl);
     console.log('[copy-ui-path-lite] ──────────────────────────────────────');
     console.log('[copy-ui-path-lite] COPIED TO CLIPBOARD:');
@@ -341,6 +359,16 @@
       dialog.classList.add('closing');
       setTimeout(quit, 300);
     });
+  }
+
+  function doCopyId() {
+    if (!currentEl) return;
+    var uid = getSelectedUniqueId(currentEl);
+    if (!uid) { showToast('No unique id on selected element', true); if (copyIdBtn) { copyIdBtn.style.animation='none'; copyIdBtn.offsetHeight; copyIdBtn.style.animation='ctp-shake 0.4s ease'; } return; }
+    console.log('[copy-ui-path-lite] COPIED ID:', uid);
+    hidePicker();
+    copyIdBtn.textContent='Copied!'; copyIdBtn.classList.add('copied');
+    copyToClipboard(uid).then(function(){ showToast('Copied id: '+uid); dialog.classList.add('closing'); setTimeout(quit,300); }).catch(function(){ console.error('[copy-ui-path-lite] copy id FAILED'); showToast('Clipboard failed', true); dialog.classList.add('closing'); setTimeout(quit,300); });
   }
 
   function quit() {
@@ -410,6 +438,7 @@
   }
 
   copyBtn.addEventListener('click', doCopy);
+  if (copyIdBtn) copyIdBtn.addEventListener('click', doCopyId);
   quitBtn.addEventListener('click', quit);
   overlay.addEventListener('mousemove', onMouseMove);
   overlay.addEventListener('click', onOverlayClick);

@@ -319,9 +319,8 @@
     ttEl.style.display = 'block';
 
     // Path display (always XPath for preview)
-    var _z = (function(){ try{ var v=window.getComputedStyle(el).zIndex; return v && v!=='auto' ? v : null; }catch(e){ return null; }})();
-    var _showZ = (function(){ try{ var r=localStorage.getItem('ctp-lite-computed-props'); if(r){ var a=JSON.parse(r); if(Array.isArray(a)) return a.indexOf('z-index')!==-1; } }catch(e){} return true; })();
-    currentPath = location.href + ' | ' + formatPreview(el) + (_z && _showZ ? ' [z-index="' + _z + '"]' : '');
+    var _z = (function(){ try{ var v=window.getComputedStyle(el).zIndex; return v || 'auto'; }catch(e){ return 'auto'; }})();
+    currentPath = location.href + ' | ' + formatPreview(el) + ' [z-index="' + _z + '"]';
     pathDisplay.textContent = currentPath;
     if (!dragging) {
       var w = Math.min(420, Math.max(280, Math.ceil(currentPath.length * 7.5) + 160));
@@ -336,9 +335,8 @@
 
   function doCopy() {
     if (!currentPath) return;
-    var _zc = (function(){ try{ var v=window.getComputedStyle(currentEl).zIndex; return v && v!=='auto' ? v : null; }catch(e){ return null; }})();
-    var _showZc = (function(){ try{ var r=localStorage.getItem('ctp-lite-computed-props'); if(r){ var a=JSON.parse(r); if(Array.isArray(a)) return a.indexOf('z-index')!==-1; } }catch(e){} return true; })();
-    var copyText = location.href + ' | ' + formatPath(currentEl) + (_zc && _showZc ? ' [z-index="' + _zc + '"]' : '');
+    var _zc = (function(){ try{ var v=window.getComputedStyle(currentEl).zIndex; return v || 'auto'; }catch(e){ return 'auto'; }})();
+    var copyText = location.href + ' | ' + formatPath(currentEl) + ' [z-index="' + _zc + '"]';
     var pct = calcTestidPercent(currentEl);
     console.log('[copy-ui-path-lite] ──────────────────────────────────────');
     console.log('[copy-ui-path-lite] COPIED TO CLIPBOARD:');

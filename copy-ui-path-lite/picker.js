@@ -775,7 +775,7 @@
   }
 
   function updateCenterLabel(rect, zVal) {
-    if (!zVal || rect.width < SIZE_THRESHOLD_W || rect.height < SIZE_THRESHOLD_H) {
+    if (!zVal || zVal === 'auto' || rect.width < SIZE_THRESHOLD_W || rect.height < SIZE_THRESHOLD_H) {
       centerLabel.style.display = 'none';
       return;
     }
@@ -791,7 +791,7 @@
     var rect = el.getBoundingClientRect();
     var vw = window.innerWidth;
     var vh = window.innerHeight;
-    var zVal = (function() { var z = window.getComputedStyle(el).zIndex; return (z && z !== 'auto') ? z : null; })();
+    var zVal = (function() { try { var z = window.getComputedStyle(el).zIndex; return z || 'auto'; } catch(e){ return 'auto'; } })();
 
     // SVG spotlight
     ocean.setAttribute('d', 'M0 0h' + vw + 'v' + vh + 'h-' + vw + 'z M' + rect.left + ' ' + rect.top + 'h' + rect.width + 'v' + rect.height + 'h-' + rect.width + 'z');
@@ -843,7 +843,7 @@
 
   function doCopy(stayOpen) {
     if (!currentPath) return;
-    var zVal = (function() { var z = window.getComputedStyle(currentEl).zIndex; return (z && z !== 'auto') ? z : null; })();
+    var zVal = (function() { try { var z = window.getComputedStyle(currentEl).zIndex; return z || 'auto'; } catch(e){ return 'auto'; } })();
     var selector = getSelectorPath(currentEl, formatMode);
     var isContextMode = (formatMode === 'auto' || formatMode === 'context');
     var copyText = isContextMode ? buildPathData(currentEl, selector, zVal).toText() : selector;
